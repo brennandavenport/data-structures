@@ -1,17 +1,18 @@
-#include "vector.hpp"
-
-#include <gtest/gtest.h>
 #include <string>
 #include <vector>
 
-TEST(VectorTests, Builds) {
-    bd::vector<int> vec;
+#include <gtest/gtest.h>
+
+#include "vector.hpp"
+
+TEST(VectorTestSuite, Builds) {
+    bd::Vector<int> vec;
     ASSERT_EQ(0, vec.size());
     ASSERT_TRUE(vec.empty());
 }
 
-TEST(VectorTests, CreateAndPushBack) {
-    bd::vector<int> vec;
+TEST(VectorTestSuite, CreateAndPushBack) {
+    bd::Vector<int> vec;
 
     vec.push_back(1);
     vec.push_back(2);
@@ -26,8 +27,8 @@ TEST(VectorTests, CreateAndPushBack) {
     EXPECT_EQ(4, vec.capacity());
 }
 
-TEST(VectorTests, AddAndClear) {
-    bd::vector<int> vec;
+TEST(VectorTestSuite, AddAndClear) {
+    bd::Vector<int> vec;
 
     vec.push_back(1);
     vec.push_back(2);
@@ -47,8 +48,8 @@ TEST(VectorTests, AddAndClear) {
     EXPECT_EQ(4, vec.capacity());
 }
 
-TEST(VectorTests, PushBackAndPopBack) {
-    bd::vector<int> vec;
+TEST(VectorTestSuite, PushBackAndPopBack) {
+    bd::Vector<int> vec;
 
     vec.push_back(1);
     vec.push_back(2);
@@ -81,8 +82,8 @@ TEST(VectorTests, PushBackAndPopBack) {
     EXPECT_EQ(4, vec.capacity());
 }
 
-TEST(VectorTests, ReserveAndShrinkToFit) {
-    bd::vector<int> vec;
+TEST(VectorTestSuite, ReserveAndShrinkToFit) {
+    bd::Vector<int> vec;
 
     vec.reserve(1000);
     EXPECT_EQ(1000, vec.capacity());
@@ -103,8 +104,8 @@ TEST(VectorTests, ReserveAndShrinkToFit) {
     EXPECT_EQ(5, vec.size());
 }
 
-TEST(VectorTests, ElementAccess) {
-    bd::vector<std::string> vec;
+TEST(VectorTestSuite, ElementAccess) {
+    bd::Vector<std::string> vec;
 
     vec.push_back("Hello");
     vec.push_back("World");
@@ -117,8 +118,8 @@ TEST(VectorTests, ElementAccess) {
     EXPECT_EQ("World", *(data + 1));
 }
 
-TEST(VectorTests, ResizeBehavior) {
-    bd::vector<std::string> vec;
+TEST(VectorTestSuite, ResizeBehavior) {
+    bd::Vector<std::string> vec;
 
     vec.push_back("The");
     vec.push_back("Lord");
@@ -145,45 +146,45 @@ TEST(VectorTests, ResizeBehavior) {
     EXPECT_EQ("of", vec.back());
 }
 
-TEST(VectorTests, ConstructWithDefaultSizeAndPushBack) {
-    bd::vector<int> vec(10);
-    std::vector<int> stdVec(10);
+TEST(VectorTestSuite, ConstructWithDefaultSizeAndPushBack) {
+    bd::Vector<int> vec(10);
+    std::vector<int> std_vec(10);
 
-    EXPECT_EQ(stdVec.capacity(), vec.capacity());
-    EXPECT_EQ(stdVec.size(), vec.size());
-    EXPECT_EQ(stdVec[3], vec[3]);
-
-    vec.push_back(10);
-    EXPECT_EQ(20, vec.capacity());
-}
-
-TEST(VectorTests, ConstructEmptyAndReserve) {
-    bd::vector<std::string> vec;
-    std::vector<std::string> stdVec;
-
-    constexpr int RESIZE_VALUE{ 1000 };
-    vec.reserve(RESIZE_VALUE);
-    stdVec.reserve(RESIZE_VALUE);
-
-    EXPECT_EQ(stdVec.size(), vec.size());
-    EXPECT_EQ(stdVec.capacity(), vec.capacity());
-}
-
-TEST(VectorTests, ConstructsWithParamValue) {
-    bd::vector<int> vec(10, 5);
-    std::vector<int> stdVec(10, 5);
-
-    ASSERT_EQ(stdVec.capacity(), vec.capacity());
-    ASSERT_EQ(stdVec.size(), vec.size());
-    ASSERT_EQ(stdVec[3], vec[3]);
+    EXPECT_EQ(std_vec.capacity(), vec.capacity());
+    EXPECT_EQ(std_vec.size(), vec.size());
+    EXPECT_EQ(std_vec[3], vec[3]);
 
     vec.push_back(10);
     EXPECT_EQ(20, vec.capacity());
 }
 
-TEST(VectorTests, ConstructWithInitalizerList) {
-    bd::vector<int> vec{ 1, 2, 3 };
-    bd::vector<std::string> svec{ "Vikas", "is", "a", "toilet" };
+TEST(VectorTestSuite, ConstructEmptyAndReserve) {
+    bd::Vector<std::string> vec;
+    std::vector<std::string> std_vec;
+
+    constexpr int resize_value{ 1000 };
+    vec.reserve(resize_value);
+    std_vec.reserve(resize_value);
+
+    EXPECT_EQ(std_vec.size(), vec.size());
+    EXPECT_EQ(std_vec.capacity(), vec.capacity());
+}
+
+TEST(VectorTestSuite, ConstructsWithParamValue) {
+    bd::Vector<int> vec(10, 5);
+    std::vector<int> std_vec(10, 5);
+
+    ASSERT_EQ(std_vec.capacity(), vec.capacity());
+    ASSERT_EQ(std_vec.size(), vec.size());
+    ASSERT_EQ(std_vec[3], vec[3]);
+
+    vec.push_back(10);
+    EXPECT_EQ(20, vec.capacity());
+}
+
+TEST(VectorTestSuite, ConstructWithInitializerList) {
+    bd::Vector<int> vec{ 1, 2, 3 };
+    bd::Vector<std::string> svec{ "Vikas", "is", "a", "toilet" };
 
     EXPECT_EQ(3, vec.size());
     EXPECT_EQ(4, svec.size());
@@ -192,12 +193,12 @@ TEST(VectorTests, ConstructWithInitalizerList) {
     ASSERT_EQ(svec[0], "Vikas");
 }
 
-TEST(VectorTests, CompareOperators) {
-    bd::vector<int> a{ 1, 2, 3 };
-    bd::vector<int> b{ 1, 2, 3 };
-    bd::vector<int> c{ 1, 2, 4 };
-    bd::vector<int> d{ 1, 2 };
-    bd::vector<int> e{};
+TEST(VectorTestSuite, CompareOperators) {
+    bd::Vector<int> a{ 1, 2, 3 };
+    bd::Vector<int> b{ 1, 2, 3 };
+    bd::Vector<int> c{ 1, 2, 4 };
+    bd::Vector<int> d{ 1, 2 };
+    bd::Vector<int> e{};
 
     // equality
     ASSERT_TRUE(a == b);

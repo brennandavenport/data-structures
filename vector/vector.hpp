@@ -1,5 +1,8 @@
 #pragma once
 
+/// @file unique_ptr.hpp
+/// @brief An implementation of unique_ptr
+
 #include <cassert>
 #include <cstddef>
 #include <initializer_list>
@@ -9,90 +12,97 @@
 namespace bd {
 
 template <typename T>
-class vector {
+class Vector {
 public:
-    vector() = default;
+    Vector() = default;
 
-    explicit vector(std::size_t size)
-        : m_size{ size }
-        , m_capacity{ size } {
-        m_data = std::make_unique<T[]>(m_capacity);
+    explicit Vector(std::size_t size)
+        : size_{ size }
+        , capacity_{ size } {
+        data_ = std::make_unique<T[]>(capacity_);
     }
 
-    explicit vector(std::size_t size, const T& value)
-        : m_size{ size }
-        , m_capacity{ size } {
+    explicit Vector(std::size_t size, const T& value)
+        : size_{ size }
+        , capacity_{ size } {
 
-        m_data = std::make_unique<T[]>(m_capacity);
+        data_ = std::make_unique<T[]>(capacity_);
 
-        for (std::size_t i{ 0uz }; i < m_size; ++i) {
-            m_data[i] = T(value);
+        for (std::size_t i{ 0UZ }; i < size_; ++i) {
+            data_[i] = T(value);
         }
     }
 
-    vector(std::initializer_list<T> list)
-        : m_size{ list.size() }
-        , m_capacity{ list.size() } {
+    Vector(std::initializer_list<T> list)
+        : size_{ list.size() }
+        , capacity_{ list.size() } {
 
-        m_data = std::make_unique<T[]>(m_capacity);
+        data_ = std::make_unique<T[]>(capacity_);
 
         std::size_t i{ 0UZ };
         for (auto it = list.begin(); it != list.end(); it++) {
-            m_data[i] = std::move(*it);
+            data_[i] = std::move(*it);
             i++;
         }
     }
 
     // rule of five
     // copy
-    // vector(const my::vector<T>& other);
-    // my::vector<T>& operator=(const my::vector<T>& other);
+    // Vector(const my::Vector<T>& other);
+    // my::Vector<T>& operator=(const my::Vector<T>& other);
     //
     // // move
-    // vector(my::vector<T>&& other);
-    // my::vector<T>& operator=(my::vector<T>&& other);
+    // Vector(my::Vector<T>&& other);
+    // my::Vector<T>& operator=(my::Vector<T>&& other);
 
-    ~vector() = default;
+    ~Vector() = default;
 
     // element access
-    const T& operator[](std::size_t idx) const { return m_data[idx]; }
-    T& operator[](std::size_t idx) { return m_data[idx]; }
+    const T& operator[](std::size_t idx) const { return data_[idx]; }
 
-    const T& front() const { return m_data[0]; }
-    T& front() { return m_data[0]; }
+    T& operator[](std::size_t idx) { return data_[idx]; }
 
-    const T& back() const { return m_data[m_size - 1]; }
-    T& back() { return m_data[m_size - 1]; }
+    const T& front() const { return data_[0]; }
 
-    const T* data() const { return m_data.get(); }
-    T* data() { return m_data.get(); }
+    T& front() { return data_[0]; }
+
+    const T& back() const { return data_[size_ - 1]; }
+
+    T& back() { return data_[size_ - 1]; }
+
+    const T* data() const { return data_.get(); }
+
+    T* data() { return data_.get(); }
 
     // capacity
-    [[nodiscard]] bool empty() const { return m_size == 0; }
+    [[nodiscard]] bool empty() const { return size_ == 0; }
 
-    [[nodiscard]] std::size_t size() const { return m_size; }
+    [[nodiscard]] std::size_t size() const { return size_; }
 
     [[nodiscard]] std::size_t max_size() const;
 
     void reserve(std::size_t new_capacity) {
-        if (new_capacity <= m_capacity)
+        if (new_capacity <= capacity_) {
             return;
+        }
 
         realloc(new_capacity);
     }
 
-    [[nodiscard]] std::size_t capacity() const { return m_capacity; }
+    [[nodiscard]] std::size_t capacity() const { return capacity_; }
 
-    void shrink_to_fit() { realloc(m_size); }
+    void shrink_to_fit() { realloc(size_); }
+
     // end of capacity
 
     // modifiers
     void clear() {
-        if (m_size == 0)
+        if (size_ == 0) {
             return;
+        }
 
-        m_data = std::make_unique<T[]>(m_capacity);
-        m_size = 0;
+        data_ = std::make_unique<T[]>(capacity_);
+        size_ = 0;
     }
 
     // research iterators
@@ -100,33 +110,35 @@ public:
     // void emplace();
     // void erase();
     void push_back(const T& value) {
-        if (m_size == m_capacity) {
+        if (size_ == capacity_) {
             std::size_t new_capacity =
-                (m_capacity == 0) ? BASE_CAPACITY : m_capacity * CAPACITY_MULT;
+                (capacity_ == 0) ? base_capacity : capacity_ * capacity_multiplier;
             realloc(new_capacity);
         }
         // placement new
-        m_data[m_size] = T(value);
-        ++m_size;
+        data_[size_] = T(value);
+        ++size_;
     }
 
     void pop_back() {
-        if (m_size == 0)
+        if (size_ == 0) {
             return;
+        }
 
-        --m_size;
+        --size_;
     }
 
     void resize(std::size_t new_size) {
-        if (m_size == new_size)
+        if (size_ == new_size) {
             return;
+        }
 
-        if (m_size > new_size) {
-            for (std::size_t i{ m_size }; i > new_size; --i) {
+        if (size_ > new_size) {
+            for (std::size_t i{ size_ }; i > new_size; --i) {
                 pop_back();
             }
         } else {
-            for (std::size_t i{ m_size }; i < new_size; ++i) {
+            for (std::size_t i{ size_ }; i < new_size; ++i) {
                 push_back(T());
             }
         }
@@ -136,23 +148,23 @@ private:
     void realloc(std::size_t new_capacity) {
         std::unique_ptr<T[]> new_data = std::make_unique<T[]>(new_capacity);
 
-        for (std::size_t i{}; i < m_size; ++i) {
-            new_data[i] = std::move(m_data[i]);
+        for (std::size_t i{}; i < size_; ++i) {
+            new_data[i] = std::move(data_[i]);
         }
-        m_capacity = new_capacity;
-        m_data = std::move(new_data);
+        capacity_ = new_capacity;
+        data_ = std::move(new_data);
     }
 
-private:
-    std::unique_ptr<T[]> m_data{ nullptr };
-    std::size_t m_size{ 0 };
-    std::size_t m_capacity{ 0 };
-    static constexpr std::size_t BASE_CAPACITY{ 2 };
-    static constexpr std::size_t CAPACITY_MULT{ 2 };
+    static constexpr std::size_t base_capacity{ 2 };
+    static constexpr std::size_t capacity_multiplier{ 2 };
+
+    std::unique_ptr<T[]> data_{ nullptr };
+    std::size_t size_{ 0 };
+    std::size_t capacity_{ 0 };
 };
 
 template <typename T>
-bool operator==(const vector<T>& lhs, const vector<T>& rhs) {
+bool operator==(const Vector<T>& lhs, const Vector<T>& rhs) {
     if (lhs.size() == rhs.size()) {
         for (std::size_t i{ 0uz }; i < lhs.size(); i++) {
             if (lhs[i] != rhs[i]) {
@@ -165,7 +177,7 @@ bool operator==(const vector<T>& lhs, const vector<T>& rhs) {
 }
 
 template <typename T>
-bool operator!=(const vector<T>& lhs, const vector<T>& rhs) {
+bool operator!=(const Vector<T>& lhs, const Vector<T>& rhs) {
     if (lhs.size() == rhs.size()) {
         for (std::size_t i{ 0uz }; i < lhs.size(); i++) {
             if (lhs[i] != rhs[i]) {
@@ -178,7 +190,7 @@ bool operator!=(const vector<T>& lhs, const vector<T>& rhs) {
 }
 
 template <typename T>
-bool operator<(const vector<T>& lhs, const vector<T>& rhs) {
+bool operator<(const Vector<T>& lhs, const Vector<T>& rhs) {
     if (lhs.size() == rhs.size()) {
         for (std::size_t i{ 0uz }; i < lhs.size(); i++) {
             if (lhs[i] < rhs[i]) {
@@ -193,18 +205,18 @@ bool operator<(const vector<T>& lhs, const vector<T>& rhs) {
 }
 
 template <typename T>
-bool operator<=(const vector<T>& lhs, const vector<T>& rhs) {
+bool operator<=(const Vector<T>& lhs, const Vector<T>& rhs) {
     return lhs == rhs || lhs < rhs;
 }
 
 template <typename T>
-bool operator>(const vector<T>& lhs, const vector<T>& rhs) {
+bool operator>(const Vector<T>& lhs, const Vector<T>& rhs) {
     // if lhs is not less than rhs then it must be lhs >= rhs
     return !(lhs < rhs) && lhs != rhs;
 }
 
 template <typename T>
-bool operator>=(const vector<T>& lhs, const vector<T>& rhs) {
+bool operator>=(const Vector<T>& lhs, const Vector<T>& rhs) {
     return !(lhs < rhs);
 }
 

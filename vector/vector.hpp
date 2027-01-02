@@ -1,223 +1,204 @@
 #pragma once
 
-/// @file unique_ptr.hpp
-/// @brief An implementation of unique_ptr
+/// @file vector.hpp
+/// @brief An implementation of std::vector
 
 #include <cassert>
 #include <cstddef>
 #include <initializer_list>
 #include <memory>
-#include <utility>
 
 namespace bd {
 
-template <typename T>
+template <typename T, typename Allocator = std::allocator<T>>
 class Vector {
 public:
-    Vector() = default;
+    // Member Types
+    using value_type = T;
+    using allocator_type = Allocator;
+    using size_type = allocator_type::size_type;
+    using difference_type = allocator_type::difference_type;
+    using reference = value_type&;
+    using const_reference = const value_type&;
+    using pointer = allocator_type::pointer;
+    using const_pointer = allocator_type::const_pointer;
+    using iterator = pointer;
+    using const_iterator = const_pointer;
+    using reverse_iterator = std::reverse_iterator<iterator>;
+    using const_reverse_iterator = std::reverse_iterator<const_iterator>;
 
-    explicit Vector(std::size_t size)
-        : size_{ size }
-        , capacity_{ size } {
-        data_ = std::make_unique<T[]>(capacity_);
-    }
+    Vector()
+        : Vector(allocator_type()) {};
 
-    explicit Vector(std::size_t size, const T& value)
-        : size_{ size }
-        , capacity_{ size } {
+    explicit Vector(const allocator_type& alloc = allocator_type());
 
-        data_ = std::make_unique<T[]>(capacity_);
+    explicit Vector(size_type size);
 
-        for (std::size_t i{ 0UZ }; i < size_; ++i) {
-            data_[i] = T(value);
-        }
-    }
+    explicit Vector(size_type size, const_reference value);
 
-    Vector(std::initializer_list<T> list)
-        : size_{ list.size() }
-        , capacity_{ list.size() } {
+    Vector(std::initializer_list<value_type> ilist);
 
-        data_ = std::make_unique<T[]>(capacity_);
+    Vector(const Vector& other);
 
-        std::size_t i{ 0UZ };
-        for (auto it = list.begin(); it != list.end(); it++) {
-            data_[i] = std::move(*it);
-            i++;
-        }
-    }
+    Vector(Vector&& other) noexcept;
 
-    // rule of five
-    // copy
-    // Vector(const my::Vector<T>& other);
-    // my::Vector<T>& operator=(const my::Vector<T>& other);
-    //
-    // // move
-    // Vector(my::Vector<T>&& other);
-    // my::Vector<T>& operator=(my::Vector<T>&& other);
+    ~Vector();
 
-    ~Vector() = default;
+    auto operator=(const Vector& other) -> Vector&;
 
-    // element access
-    const T& operator[](std::size_t idx) const { return data_[idx]; }
+    auto operator=(Vector&& other) noexcept -> Vector&;
 
-    T& operator[](std::size_t idx) { return data_[idx]; }
+    auto operator=(std::initializer_list<value_type> ilist) -> Vector&;
 
-    const T& front() const { return data_[0]; }
+    auto assign(size_type size, const_reference value) -> void;
 
-    T& front() { return data_[0]; }
+    template <typename InputIt>
+    auto assign(InputIt first, InputIt last) -> void;
 
-    const T& back() const { return data_[size_ - 1]; }
+    auto assign(std::initializer_list<value_type> ilist) -> void;
 
-    T& back() { return data_[size_ - 1]; }
+    // assign_range TODO...
 
-    const T* data() const { return data_.get(); }
+    auto get_allocator() const -> allocator_type;
 
-    T* data() { return data_.get(); }
+    ////////////////////////////////////////////////////////////////////////////////
+    // -------------------------------- element access -------------------------- //
+    ////////////////////////////////////////////////////////////////////////////////
+    auto at(size_type index) -> reference;
 
-    // capacity
-    [[nodiscard]] bool empty() const { return size_ == 0; }
+    auto at(size_type index) const -> const_reference;
 
-    [[nodiscard]] std::size_t size() const { return size_; }
+    auto operator[](size_type index) const -> const_reference;
 
-    [[nodiscard]] std::size_t max_size() const;
+    auto operator[](std::size_t idx) -> reference;
 
-    void reserve(std::size_t new_capacity) {
-        if (new_capacity <= capacity_) {
-            return;
-        }
+    auto front() const -> const_reference;
 
-        realloc(new_capacity);
-    }
+    auto front() -> reference;
 
-    [[nodiscard]] std::size_t capacity() const { return capacity_; }
+    auto back() const -> const_reference;
 
-    void shrink_to_fit() { realloc(size_); }
+    auto back() -> reference;
 
-    // end of capacity
+    auto data() const -> const_pointer;
 
-    // modifiers
-    void clear() {
-        if (size_ == 0) {
-            return;
-        }
+    auto data() -> pointer;
 
-        data_ = std::make_unique<T[]>(capacity_);
-        size_ = 0;
-    }
+    ////////////////////////////////////////////////////////////////////////////////
+    // -------------------------------- Iterators ------------------------------- //
+    ////////////////////////////////////////////////////////////////////////////////
 
-    // research iterators
-    // void insert(std::iterator, const T& value);
-    // void emplace();
-    // void erase();
-    void push_back(const T& value) {
-        if (size_ == capacity_) {
-            std::size_t new_capacity =
-                (capacity_ == 0) ? base_capacity : capacity_ * capacity_multiplier;
-            realloc(new_capacity);
-        }
-        // placement new
-        data_[size_] = T(value);
-        ++size_;
-    }
+    auto begin() noexcept -> iterator;
 
-    void pop_back() {
-        if (size_ == 0) {
-            return;
-        }
+    auto begin() const noexcept -> const_iterator;
 
-        --size_;
-    }
+    auto cbegin() const noexcept -> const_iterator;
 
-    void resize(std::size_t new_size) {
-        if (size_ == new_size) {
-            return;
-        }
+    auto end() noexcept -> iterator;
 
-        if (size_ > new_size) {
-            for (std::size_t i{ size_ }; i > new_size; --i) {
-                pop_back();
-            }
-        } else {
-            for (std::size_t i{ size_ }; i < new_size; ++i) {
-                push_back(T());
-            }
-        }
-    }
+    auto end() const noexcept -> const_iterator;
+
+    auto cend() const noexcept -> const_iterator;
+
+    auto rbegin() noexcept -> reverse_iterator;
+
+    auto rbegin() const noexcept -> const_reverse_iterator;
+
+    auto crbegin() const noexcept -> const_reverse_iterator;
+
+    auto rend() noexcept -> reverse_iterator;
+
+    auto rend() const noexcept -> const_reverse_iterator;
+
+    auto crend() const noexcept -> const_reverse_iterator;
+
+    ////////////////////////////////////////////////////////////////////////////////
+    // -------------------------------- Capacity -------------------------------- //
+    ////////////////////////////////////////////////////////////////////////////////
+
+    [[nodiscard]]
+    auto empty() const noexcept -> bool;
+
+    [[nodiscard]]
+    auto size() const noexcept -> size_type;
+
+    [[nodiscard]]
+    auto max_size() const noexcept -> size_type;
+
+    auto reserve(size_type new_cap) -> void;
+
+    [[nodiscard]]
+    auto capacity() const -> size_type;
+
+    auto shrink_to_fit() -> void;
+
+    ////////////////////////////////////////////////////////////////////////////////
+    // -------------------------------- Modifiers ------------------------------- //
+    ////////////////////////////////////////////////////////////////////////////////
+
+    auto clear() noexcept -> void;
+
+    auto insert(const_iterator pos, const_reference value) -> iterator;
+
+    auto insert(const_iterator pos, value_type&& value) -> iterator;
+
+    auto insert(const_iterator pos, size_type count, const_reference value) -> iterator;
+
+    template <typename InputIt>
+    auto insert(const_iterator pos, InputIt first, InputIt last) -> iterator;
+
+    auto insert(const_iterator pos, std::initializer_list<value_type> ilist) -> iterator;
+
+    // auto insert_range() TODO...
+
+    template <typename... Args>
+    auto emplace(const_iterator pos, Args&&... args) -> iterator;
+
+    auto erase(const_iterator pos) -> iterator;
+
+    auto erase(const_iterator first, const_iterator last) -> iterator;
+
+    auto push_back(const_reference value) -> void;
+
+    auto push_back(value_type&& value) -> void;
+
+    template <typename... Args>
+    auto emplace_back(Args&&... args) -> reference;
+
+    // auto append_range() TODO...
+
+    auto pop_back() -> void;
+
+    auto resize(size_type count) -> void;
+
+    auto resize(size_type count, const_reference value) -> void;
+
+    auto swap(Vector& other) noexcept -> void;
 
 private:
-    void realloc(std::size_t new_capacity) {
-        std::unique_ptr<T[]> new_data = std::make_unique<T[]>(new_capacity);
-
-        for (std::size_t i{}; i < size_; ++i) {
-            new_data[i] = std::move(data_[i]);
-        }
-        capacity_ = new_capacity;
-        data_ = std::move(new_data);
-    }
-
-    static constexpr std::size_t base_capacity{ 2 };
-    static constexpr std::size_t capacity_multiplier{ 2 };
-
-    std::unique_ptr<T[]> data_{ nullptr };
-    std::size_t size_{ 0 };
-    std::size_t capacity_{ 0 };
+    pointer start_;
+    pointer last_;
+    pointer end_;
 };
 
-template <typename T>
-bool operator==(const Vector<T>& lhs, const Vector<T>& rhs) {
-    if (lhs.size() == rhs.size()) {
-        for (std::size_t i{ 0uz }; i < lhs.size(); i++) {
-            if (lhs[i] != rhs[i]) {
-                return false;
-            }
-        }
-        return true;
-    }
-    return false;
-}
+////////////////////////////////////////////////////////////////////////////////
+// -------------------------------- Non-Member ------------------------------ //
+////////////////////////////////////////////////////////////////////////////////
+template <typename T, typename Allocator>
+constexpr auto operator==(const bd::Vector<T, Allocator>& lhs, const bd::Vector<T, Allocator>& rhs)
+    -> bool;
 
-template <typename T>
-bool operator!=(const Vector<T>& lhs, const Vector<T>& rhs) {
-    if (lhs.size() == rhs.size()) {
-        for (std::size_t i{ 0uz }; i < lhs.size(); i++) {
-            if (lhs[i] != rhs[i]) {
-                return true;
-            }
-        }
-        return false;
-    }
-    return true;
-}
+template <typename T, typename Allocator>
+constexpr auto operator<=>(const bd::Vector<T, Allocator>& lhs,
+                           const bd::Vector<T, Allocator>& rhs);
 
-template <typename T>
-bool operator<(const Vector<T>& lhs, const Vector<T>& rhs) {
-    if (lhs.size() == rhs.size()) {
-        for (std::size_t i{ 0uz }; i < lhs.size(); i++) {
-            if (lhs[i] < rhs[i]) {
-                return true;
-            }
-        }
-        return false;
-
-    } else {
-        return lhs.size() < rhs.size();
-    }
-}
-
-template <typename T>
-bool operator<=(const Vector<T>& lhs, const Vector<T>& rhs) {
-    return lhs == rhs || lhs < rhs;
-}
-
-template <typename T>
-bool operator>(const Vector<T>& lhs, const Vector<T>& rhs) {
-    // if lhs is not less than rhs then it must be lhs >= rhs
-    return !(lhs < rhs) && lhs != rhs;
-}
-
-template <typename T>
-bool operator>=(const Vector<T>& lhs, const Vector<T>& rhs) {
-    return !(lhs < rhs);
-}
+// template specialization for std::swap(bd::Vector);
+// template specialization for std::erase(bd::Vector);
+// template specialization for std::erase_if(bd::Vector);
+// template specialization for std::print(bd::Vector);
 
 }; // namespace bd
+
+////////////////////////////////////////////////////////////////////////////////
+// ---------------------------- Implementation ------------------------------ //
+////////////////////////////////////////////////////////////////////////////////
